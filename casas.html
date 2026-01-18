@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulador de Amortización Hipotecaria</title>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    padding: 20px;
+  }
+
+  h1 {
+    text-align: center;
+  }
+
+  .form, .acciones {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+  }
+
+  input, button {
+    padding: 8px;
+    font-size: 14px;
+  }
+
+  button {
+    cursor: pointer;
+    background: #222;
+    color: white;
+    border: none;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+  }
+
+  th, td {
+    border: 1px solid #ccc;
+    padding: 6px;
+    text-align: center;
+    font-size: 13px;
+  }
+
+  thead {
+    background: #222;
+    color: white;
+  }
+
+  tbody input {
+    width: 80px;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>Simulador de Hipoteca</h1>
+
+<div class="form">
+  <input type="number" id="capital" placeholder="Capital (€)">
+  <input type="number" id="interes" placeholder="Interés anual (%)">
+  <input type="number" id="anos" placeholder="Años">
+  <button id="generar">Generar tabla</button>
+</div>
+
+<div class="acciones">
+  <button id="ajustar">Ajustar tabla</button>
+</div>
+
+<table id="tabla">
+  <thead>
+    <tr>
+      <th>Mes</th>
+      <th>Cuota</th>
+      <th>Interés</th>
+      <th>Amortización</th>
+      <th>Extra</th>
+      <th>Capital restante</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+  const generarBtn = document.getElementById("generar");
+  const ajustarBtn = document.getElementById("ajustar");
+  const tbody = document.querySelector("#tabla tbody");
+
+  let cuotaActual = 0;
+  let interesMensual = 0;
+
+  function calcularCuota(capital, interesMensual, meses) {
+    return capital * interesMensual / (1 - Math.pow(1 + interesMensual, -meses));
+  }
+
+  generarBtn.addEventListener("click", () => {
+    tbody.innerHTML = "";
+
+    const capitalInicial = Number(document.getElementById("capital").value);
+    const interesAnual = Number(document.getElementById("interes").value) / 100;
+    const anos = Number(document.getElementById("anos").value);
+
+    interesMensual = interesAnual / 12;
+    const meses = anos * 12;
+
+    cuotaActual = calcularCuota(capitalInicial, interesMensual, meses);
+
+    let capital = capitalInicial;
+
+    for (let mes = 1; mes <= meses; mes++) {
+      const interes = capital * interesMensual;
+      const amortizacion = cuotaActual - interes;
+      capital -= amortizacion;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${mes}</td>
+        <td>${cuotaActual.toFixed(2)}</td>
+        <td>${interes.toFixed(2)}</td>
+        <td>${amortizacion.toFixed(2)}</td>
+        <td><input type="number" value="0" min="0"></td>
+        <td>${capital > 0 ? capital.toFixed(2) : "0.00"}</td>
+      `;
+      tbody.appendChild(tr);
+
+      if (capital <= 0) break;
+    }
+  });
+
+  ajustarBtn.addEventListener("click", () => {
+    const rows = document.querySelectorAll("tbody tr");
+    let capital = Number(document.getElementById("capital").value);
+
+    rows.forEach((row, index) => {
+      const extra = Number(row.querySelector("input").value);
+      const mesesRestantes = rows.length - index;
+
+      const interes = capital * interesMensual;
+      let amortizacion = cuotaActual - interes;
+
+      // Si hay amortización extra → recalculamos la cuota UNA SOLA VEZ
+      if (extra > 0 && mesesRestantes > 1) {
+        capital -= extra;
+        cuotaActual = calcularCuota(capital - amortizacion, interesMensual, mesesRestantes - 1);
+      }
+
+      capital -= amortizacion;
+
+      row.children[1].textContent = cuotaActual.toFixed(2);
+      row.children[2].textContent = interes.toFixed(2);
+      row.children[3].textContent = amortizacion.toFixed(2);
+      row.children[5].textContent = capital > 0 ? capital.toFixed(2) : "0.00";
+    });
+  });
+</script>
+
+</body>
+</html>
